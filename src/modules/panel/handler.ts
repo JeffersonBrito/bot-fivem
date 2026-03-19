@@ -19,6 +19,7 @@ import { showTicketsPage, handleTicketsInteraction } from './pages/tickets.js';
 import { showSugestoesPage, handleSugestoesInteraction } from './pages/sugestoes.js';
 import { showLiberacaoPage, handleLiberacaoInteraction } from './pages/liberacao.js';
 import { showPerfilPage, handlePerfilInteraction } from './pages/perfil.js';
+import { showCaptchaPage, handleCaptchaInteraction } from './pages/captcha.js';
 
 /** Contexto partilhado pelas páginas para editar a resposta do painel */
 export type PanelContext = {
@@ -125,6 +126,7 @@ export async function handleConfigComponent(
       case 'sugestoes': return showSugestoesPage(ctx);
       case 'liberacao': return showLiberacaoPage(ctx);
       case 'perfil':    return showPerfilPage(ctx);
+      case 'captcha':   return showCaptchaPage(ctx);
       default:
         await ctx.editReply({ embeds: [errEmbed('Página desconhecida.')], components: [] });
         return;
@@ -149,6 +151,7 @@ export async function handleConfigComponent(
   if (page === 'sugestoes') return handleSugestoesInteraction(interaction, ctx, client);
   if (page === 'liberacao') return handleLiberacaoInteraction(interaction, ctx, client);
   if (page === 'perfil')    return handlePerfilInteraction(interaction, ctx, client);
+  if (page === 'captcha')   return handleCaptchaInteraction(interaction, ctx, client);
 
   // Fallback for unknown page segments
   if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {

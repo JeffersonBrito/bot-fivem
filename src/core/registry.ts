@@ -6,11 +6,13 @@ import type { BotModule } from './types.js';
 import { panelModule } from '../modules/panel/module.js';
 import { whitelistModule } from '../modules/whitelist/module.js';
 import { logsModule } from '../modules/logs/module.js';
+import { captchaModule } from '../modules/captcha/module.js';
 
 const modules: BotModule[] = [
   panelModule,
   whitelistModule,
   logsModule,
+  captchaModule,
 ];
 
 export const allCommands = modules.flatMap((m) => m.commands ?? []);

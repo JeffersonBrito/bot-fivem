@@ -16,7 +16,8 @@ export function buildMainMenuEmbed(): EmbedBuilder {
       '> 🎫 **Tickets** — Timeout e canal de transcript\n' +
       '> 💡 **Sugestões** — Canais e threshold de votos\n' +
       '> 🔐 **Liberação** — Cargos e canal de liberação\n' +
-      '> 🤖 **Perfil do Bot** — Avatar, banner, nome'
+      '> 🤖 **Perfil do Bot** — Avatar, banner, nome\n' +
+      '> 🛡️ **Captcha** — Verificação de novos membros'
     )
     .setFooter({ text: 'Sessão expira em 5 minutos de inatividade.' });
 }
@@ -36,5 +37,8 @@ export function buildMainMenuComponents() {
     new ButtonBuilder().setCustomId('cfg:page:liberacao').setLabel('🔐 Liberação').setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('cfg:page:perfil').setLabel('🤖 Perfil Bot').setStyle(ButtonStyle.Secondary),
   );
-  return [row1, row2];
+  const row3 = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId('cfg:page:captcha').setLabel('🛡️ Captcha').setStyle(ButtonStyle.Secondary),
+  );
+  return [row1, row2, row3];
 }
