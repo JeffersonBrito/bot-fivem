@@ -5,9 +5,13 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
-  EmbedBuilder,
+  ContainerBuilder,
+  MessageFlags,
   PermissionsBitField,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
   StringSelectMenuBuilder,
+  TextDisplayBuilder,
   type ButtonInteraction,
   type Client,
   type Guild,
@@ -35,34 +39,36 @@ export async function handleCaptchaPanelCommand(
     return;
   }
 
-  const settings = await ensureGuildSettings(interaction.guildId, interaction.guild.name);
-  const customText = (settings as any).captchaText;
-
   // Tenta buscar o emoji :approve: do servidor
   const approveEmoji = interaction.guild.emojis.cache.find(e => e.name === 'approve');
   const approveStr = approveEmoji ? `<:approve:${approveEmoji.id}>` : '☑️';
 
-  const ptDesc = customText
-    ?? `Você precisa confirmar para dar continuidade no acesso a esse servidor. Você tem **10 minutos** para terminar essa verificação **CAPTCHA**, caso contrário será kickado(a) do discord para segurança de todos os outros usuários. Clique no botão abaixo para dar continuidade e responda o **CAPTCHA**:`;
+  const ptBody =
+    `Você precisa confirmar para dar continuidade no acesso a esse servidor. Você tem **10 minutos** para terminar essa verificação **CAPTCHA**, caso contrário será kickado(a) do discord para segurança de todos os outros usuários. Clique no botão abaixo para dar continuidade e responda o **CAPTCHA**:`;
 
-  const enDesc =
+  const enBody =
     `You need to confirm to continue accessing this server. You have **10 minutes** to complete this **CAPTCHA** verification, otherwise you will be kicked from Discord for the security of all other users. Click the button below to continue and answer the **CAPTCHA**:`;
 
-  const embed = new EmbedBuilder()
-    .setColor(0x23272a)
-    .setDescription(
-      `${approveStr} **Confirmando que você é um humano**\n${ptDesc}\n\n` +
-      `🇺🇸 **English**\n${approveStr} **Confirming that you are a human**\n${enDesc}`,
-    );
-
-  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+  const buttonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId('cap:verify')
-      .setLabel(`${approveStr} Verificação / Verification`.slice(0, 80))
-      .setStyle(ButtonStyle.Secondary),
+      .setLabel('Verificação / Verification')
+      .setEmoji(approveEmoji ? { id: approveEmoji.id, name: 'approve' } : { name: '☑️' })
+      .setStyle(ButtonStyle.Primary),
   );
 
-  await (interaction.channel as any).send({ embeds: [embed], components: [row] });
+  const container = new ContainerBuilder()
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# 🇧🇷 / 🇵🇹 Português'))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`### ${approveStr} Confirmando que você é um humano\n${ptBody}`))
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Large).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# 🇺🇸 English'))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`### ${approveStr} Confirming that you are a human\n${enBody}`))
+    .addActionRowComponents(buttonRow);
+
+  await (interaction.channel as any).send({
+    components: [container],
+    flags: MessageFlags.IsComponentsV2,
+  });
   await interaction.reply({ content: '✅ Painel de verificação postado.', ephemeral: true });
 }
 
