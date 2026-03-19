@@ -167,3 +167,62 @@ describe('VrpexMultiStructure', () => {
     expect(await s.getPlayerInfo('123')).toBeNull();
   });
 });
+
+// ─── crv4 ──────────────────────────────────────────────────────────────────────
+describe('Crv4Structure', () => {
+  it('checkWhitelist uses vrp_infos.whitelist', async () => {
+    const pool = makePool([{ whitelist: 1 }]);
+    const { Crv4Structure } = await import('../../src/fivem/structures/crv4.js');
+    const s = new Crv4Structure(pool);
+    expect(await s.checkWhitelist('123')).toBe(true);
+  });
+
+  it('checkWhitelist returns false when whitelist=0', async () => {
+    const pool = makePool([{ whitelist: 0 }]);
+    const { Crv4Structure } = await import('../../src/fivem/structures/crv4.js');
+    const s = new Crv4Structure(pool);
+    expect(await s.checkWhitelist('123')).toBe(false);
+  });
+
+  it('checkWhitelist returns false when not found', async () => {
+    const pool = makePool([]);
+    const { Crv4Structure } = await import('../../src/fivem/structures/crv4.js');
+    const s = new Crv4Structure(pool);
+    expect(await s.checkWhitelist('999')).toBe(false);
+  });
+
+  it('setWhitelistByHex updates vrp_infos', async () => {
+    const pool = makePool([]);
+    const { Crv4Structure } = await import('../../src/fivem/structures/crv4.js');
+    const s = new Crv4Structure(pool);
+    await s.setWhitelistByHex('steam:abc', true);
+    expect(pool.execute).toHaveBeenCalledWith(
+      expect.stringContaining('vrp_infos'),
+      [1, 'steam:abc'],
+    );
+  });
+
+  it('isBanned returns false (crv4 has no ban table)', async () => {
+    const pool = makePool([]);
+    const { Crv4Structure } = await import('../../src/fivem/structures/crv4.js');
+    const s = new Crv4Structure(pool);
+    expect(await s.isBanned('123')).toBe(false);
+  });
+});
+
+// ─── monkeyportal ──────────────────────────────────────────────────────────────
+describe('MonkeyPortalStructure', () => {
+  it('checkWhitelist identical to crv4 logic (whitelist=1)', async () => {
+    const pool = makePool([{ whitelist: 1 }]);
+    const { MonkeyPortalStructure } = await import('../../src/fivem/structures/monkeyportal.js');
+    const s = new MonkeyPortalStructure(pool);
+    expect(await s.checkWhitelist('123')).toBe(true);
+  });
+
+  it('checkWhitelist returns false when whitelist=0', async () => {
+    const pool = makePool([{ whitelist: 0 }]);
+    const { MonkeyPortalStructure } = await import('../../src/fivem/structures/monkeyportal.js');
+    const s = new MonkeyPortalStructure(pool);
+    expect(await s.checkWhitelist('123')).toBe(false);
+  });
+});
