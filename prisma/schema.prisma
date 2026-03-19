@@ -21,6 +21,19 @@ enum LogType {
   MEMBER_AUTOROLE
   RELEASE_EVENT
   SYSTEM_EVENT
+  TICKET_OPENED
+  TICKET_CLOSED
+  SUGGESTION_CREATED
+  SUGGESTION_APPROVED
+  SUGGESTION_REJECTED
+  RELEASE_DONE
+  SUSPECT_ADDED
+  SUSPECT_REMOVED
+  BADGE_ROLE_ADDED
+  BADGE_ROLE_REMOVED
+  BOOST_STARTED
+  BOOST_ENDED
+  BOT_PROFILE_CHANGED
 }
 
 enum SubmissionStatus {
@@ -38,6 +51,15 @@ model GuildSettings {
   autoroleEnabled         Boolean        @default(true)
   removeWlOnLeaveEnabled  Boolean        @default(true)
   suspiciousMode          String         @default("ROLE")
+  fivemDbStructure        String?
+  fivemDbHost             String?
+  fivemDbPort             Int?           @default(3306)
+  fivemDbUser             String?
+  fivemDbPassEnc          String?
+  fivemDbName             String?
+  fivemCfxCode            String?
+  ticketInactivityHours   Int            @default(24)
+  suggestionMinVotes      Int            @default(5)
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
 
@@ -47,6 +69,11 @@ model GuildSettings {
   textQuestions           WhitelistTextQuestion[]
   submissions             WhitelistSubmission[]
   logs                    AuditLog[]
+  ticketCategories        TicketCategory[]
+  tickets                 Ticket[]
+  suggestions             Suggestion[]
+  releases                ReleaseEntry[]
+  boostLogs               BoostLog[]
 }
 
 model ChannelConfig {
@@ -138,4 +165,86 @@ model AuditLog {
   guild        GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
   @@index([guildId, createdAt])
+}
+
+enum TicketStatus {
+  OPEN
+  AWAITING_USER
+  CLOSED
+}
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum BoostAction {
+  START
+  END
+}
+
+model TicketCategory {
+  id      String  @id @default(cuid())
+  guildId String
+  label   String
+  emoji   String?
+  order   Int
+  guild   GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+  @@unique([guildId, order])
+}
+
+model Ticket {
+  id           String       @id @default(cuid())
+  guildId      String
+  userId       String
+  channelId    String
+  categoryId   String
+  status       TicketStatus @default(OPEN)
+  lastActivity DateTime     @default(now())
+  createdAt    DateTime     @default(now())
+  closedAt     DateTime?
+  closedById   String?
+  guild        GuildSettings  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  category     TicketCategory @relation(fields: [categoryId], references: [id])
+  @@index([guildId, status])
+}
+
+model Suggestion {
+  id           String           @id @default(cuid())
+  guildId      String
+  userId       String
+  content      String
+  messageId    String?
+  upvotes      Int              @default(0)
+  downvotes    Int              @default(0)
+  status       SuggestionStatus @default(PENDING)
+  reviewedById String?
+  reviewNote   String?
+  createdAt    DateTime         @default(now())
+  guild        GuildSettings    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  @@index([guildId, status])
+}
+
+model ReleaseEntry {
+  id           String   @id @default(cuid())
+  guildId      String
+  userId       String
+  discordTag   String
+  hexId        String
+  releasedById String
+  releasedAt   DateTime @default(now())
+  guild        GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  @@index([guildId, userId])
+}
+
+model BoostLog {
+  id           String      @id @default(cuid())
+  guildId      String
+  userId       String
+  action       BoostAction
+  boostedSince DateTime?
+  detectedAt   DateTime    @default(now())
+  guild        GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
 }
