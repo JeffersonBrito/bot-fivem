@@ -2,8 +2,9 @@ import { LogType, WhitelistMode } from '@prisma/client';
 import {
   type ButtonInteraction,
   type ChannelSelectMenuInteraction,
+  type ChatInputCommandInteraction,
   type Client,
-  type CommandInteraction,
+  type Interaction,
   type RoleSelectMenuInteraction,
   type StringSelectMenuInteraction,
   PermissionsBitField
@@ -15,7 +16,7 @@ import { pushLogToChannel, writeAuditLog } from '../logs/audit.js';
 import { errEmbed } from '../../utils/embeds.js';
 import { buildConfigComponents, buildConfigEmbed } from './components.js';
 
-function hasAdmin(interaction: CommandInteraction): boolean {
+function hasAdmin(interaction: ChatInputCommandInteraction): boolean {
   if (!interaction.inGuild() || !interaction.memberPermissions) return false;
   return interaction.memberPermissions.has(PermissionsBitField.Flags.Administrator);
 }
@@ -32,7 +33,7 @@ async function refreshPanel(interaction: {
   });
 }
 
-export async function handleConfigCommand(interaction: CommandInteraction) {
+export async function handleConfigCommand(interaction: ChatInputCommandInteraction, _client: Client) {
   if (!interaction.guildId || !interaction.guild) return;
   if (!hasAdmin(interaction)) {
     await interaction.reply({ embeds: [errEmbed('Voce precisa de Administrador para configurar o bot.')], ephemeral: true });
@@ -48,13 +49,15 @@ export async function handleConfigCommand(interaction: CommandInteraction) {
 }
 
 export async function handleConfigComponent(
-  client: Client,
-  interaction:
-    | StringSelectMenuInteraction
-    | ButtonInteraction
-    | RoleSelectMenuInteraction
-    | ChannelSelectMenuInteraction
+  interaction: Interaction,
+  client: Client
 ) {
+  if (
+    !interaction.isStringSelectMenu() &&
+    !interaction.isButton() &&
+    !interaction.isRoleSelectMenu() &&
+    !interaction.isChannelSelectMenu()
+  ) return;
   if (!interaction.guildId || !interaction.guild) return;
   await ensureGuildSettings(interaction.guildId, interaction.guild.name);
 

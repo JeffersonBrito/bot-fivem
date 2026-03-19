@@ -99,7 +99,7 @@ client.on('interactionCreate', async (interaction) => {
   try {
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName === 'config') {
-        await handleConfigCommand(interaction);
+        await handleConfigCommand(interaction, client);
         return;
       }
 
@@ -122,7 +122,7 @@ client.on('interactionCreate', async (interaction) => {
       interaction.isChannelSelectMenu()
     ) {
       if (interaction.customId.startsWith('cfg:')) {
-        await handleConfigComponent(client, interaction as any);
+        await handleConfigComponent(interaction, client);
         return;
       }
 
