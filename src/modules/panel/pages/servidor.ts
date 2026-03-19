@@ -13,7 +13,9 @@ import {
 import { LogType } from '@prisma/client';
 import { prisma } from '../../../db/prisma.js';
 import { ensureGuildSettings } from '../../../core/guildSettings.js';
-import { writeAuditLog } from '../../logs/audit.js';
+import { writeAuditLog, sendSegmentedLog } from '../../logs/audit.js';
+import { logEmbed, LogColors } from '../../../utils/embeds.js';
+import { CHANNEL_KEYS } from '../../../core/constants.js';
 import type { PanelContext } from '../handler.js';
 
 function buildServidorEmbed(cfxCode: string | null): EmbedBuilder {
@@ -78,6 +80,9 @@ export async function handleServidorInteraction(
     await prisma.guildSettings.update({ where: { id: ctx.guildId }, data: { fivemCfxCode: cfxCode } });
     await writeAuditLog({ guildId: ctx.guildId, actorId: interaction.user.id, type: LogType.CONFIG_CHANGE, description: `CFX code: ${cfxCode}` });
     await interaction.reply({ content: `✅ Código CFX definido como \`${cfxCode}\`. Clique em ← Voltar para ver o painel.`, ephemeral: true });
+    await sendSegmentedLog(client, ctx.guildId, CHANNEL_KEYS.LOGS_GENERAL,
+      logEmbed({ title: '⚙️ Config Alterada', description: `<@${interaction.user.id}> configurou código CFX: \`${cfxCode}\`.`, color: LogColors.INFO }),
+    );
     return;
   }
 }

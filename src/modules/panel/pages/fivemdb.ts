@@ -16,8 +16,9 @@ import { prisma } from '../../../db/prisma.js';
 import { ensureGuildSettings } from '../../../core/guildSettings.js';
 import { encrypt } from '../../../utils/crypto.js';
 import { env } from '../../../config/env.js';
-import { writeAuditLog } from '../../logs/audit.js';
-import { errEmbed } from '../../../utils/embeds.js';
+import { writeAuditLog, sendSegmentedLog } from '../../logs/audit.js';
+import { errEmbed, logEmbed, LogColors } from '../../../utils/embeds.js';
+import { CHANNEL_KEYS } from '../../../core/constants.js';
 import type { PanelContext } from '../handler.js';
 
 const STRUCTURES = [
@@ -93,6 +94,9 @@ export async function handleFivemDbInteraction(
     await writeAuditLog({ guildId: ctx.guildId, actorId: interaction.user.id, type: LogType.CONFIG_CHANGE, description: `FiveM DB estrutura: ${structure}` });
     await interaction.deferUpdate();
     await showFivemDbPage(ctx);
+    await sendSegmentedLog(client, ctx.guildId, CHANNEL_KEYS.LOGS_GENERAL,
+      logEmbed({ title: '⚙️ Config Alterada', description: `<@${interaction.user.id}> atualizou estrutura FiveM DB para **${structure}**.`, color: LogColors.INFO }),
+    );
     return;
   }
 
@@ -144,6 +148,9 @@ export async function handleFivemDbInteraction(
     await prisma.guildSettings.update({ where: { id: ctx.guildId }, data: updateData });
     await writeAuditLog({ guildId: ctx.guildId, actorId: interaction.user.id, type: LogType.CONFIG_CHANGE, description: `FiveM DB credenciais atualizadas` });
     await interaction.reply({ content: '✅ Credenciais salvas com sucesso. Clique em ← Voltar para confirmar.', ephemeral: true });
+    await sendSegmentedLog(client, ctx.guildId, CHANNEL_KEYS.LOGS_GENERAL,
+      logEmbed({ title: '⚙️ Config Alterada', description: `<@${interaction.user.id}> atualizou credenciais do FiveM DB.`, color: LogColors.INFO }),
+    );
     return;
   }
 }

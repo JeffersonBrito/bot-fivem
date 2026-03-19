@@ -10,7 +10,6 @@ import {
 } from 'discord.js';
 import { LogType } from '@prisma/client';
 import { prisma } from '../../../db/prisma.js';
-import { ensureGuildSettings } from '../../../core/guildSettings.js';
 import { ROLE_KEYS } from '../../../core/constants.js';
 import { writeAuditLog, sendSegmentedLog } from '../../logs/audit.js';
 import { logEmbed, LogColors } from '../../../utils/embeds.js';
