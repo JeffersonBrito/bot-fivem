@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^0.1.97",
     "@prisma/client": "^6.5.0",
     "discord.js": "^14.19.3",
     "dotenv": "^16.4.5",

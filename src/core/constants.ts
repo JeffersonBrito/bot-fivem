@@ -11,15 +11,17 @@ export const CHANNEL_KEYS = {
   LOG_SUSPECT:        'log-suspeitos',
   SUGGESTIONS:        'canal-sugestoes',
   SUGGESTIONS_RESULT: 'canal-sugestoes-resultado',
+  CAPTCHA_VERIFY:     'captcha:verify',
 } as const;
 
 export const ROLE_KEYS = {
-  VISITOR:        'role-visitante',
-  APPROVED_AUTO:  'role-aprovado-auto',
-  STAFF_REVIEW:   'role-staff',
-  STAFF_RELEASE:  'role-staff-release',
-  RELEASED:       'role-liberado',
-  SUSPECT:        'role-suspeito',
+  VISITOR:           'role-visitante',
+  APPROVED_AUTO:     'role-aprovado-auto',
+  STAFF_REVIEW:      'role-staff',
+  STAFF_RELEASE:     'role-staff-release',
+  RELEASED:          'role-liberado',
+  SUSPECT:           'role-suspeito',
+  CAPTCHA_VERIFIED:  'captcha:role',
 } as const;
 
 export type ChannelKey = typeof CHANNEL_KEYS[keyof typeof CHANNEL_KEYS];

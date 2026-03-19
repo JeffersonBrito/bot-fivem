@@ -33,6 +33,7 @@ enum LogType {
   BADGE_ROLE_REMOVED
   BOOST_STARTED
   BOOST_ENDED
+  MEMBER_KICK
   BOT_PROFILE_CHANGED
 }
 
@@ -58,6 +59,8 @@ model GuildSettings {
   fivemDbPassEnc          String?  // AES-256-GCM encrypted — use src/utils/crypto.ts to decrypt
   fivemDbName             String?
   fivemCfxCode            String?
+  captchaEnabled          Boolean        @default(false)
+  captchaText             String?
   ticketInactivityHours   Int            @default(24)
   suggestionMinVotes      Int            @default(5)
   createdAt               DateTime       @default(now())
