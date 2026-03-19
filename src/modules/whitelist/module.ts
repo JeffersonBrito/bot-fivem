@@ -22,6 +22,9 @@ async function whitelistInteractionHandler(interaction: Interaction, client: Cli
     await handleWhitelistStaffModal(client, interaction);
     return;
   }
+  if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
+    await interaction.reply({ content: 'Ação desconhecida.', ephemeral: true }).catch(() => null);
+  }
 }
 
 export const whitelistModule: BotModule = {

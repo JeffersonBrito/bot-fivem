@@ -3,7 +3,7 @@ import type { Client } from 'discord.js';
 import { ensureGuildSettings } from './guildSettings.js';
 import { prisma } from '../db/prisma.js';
 import { LogType, SubmissionStatus } from '@prisma/client';
-import { ROLE_KEYS } from './constants.js';
+import { ROLE_KEYS, CHANNEL_KEYS } from './constants.js';
 import { writeAuditLog, sendSegmentedLog } from '../modules/logs/audit.js';
 import { logEmbed, LogColors } from '../utils/embeds.js';
 import { registerCommands } from './CommandLoader.js';
@@ -46,7 +46,7 @@ export async function startBot(client: Client): Promise<void> {
       description: `Autorole aplicado em ${member.user.tag}`,
     });
 
-    await sendSegmentedLog(client, member.guild.id, 'log-geral',
+    await sendSegmentedLog(client, member.guild.id, CHANNEL_KEYS.LOGS_GENERAL,
       logEmbed({
         title: '👤 Autorole',
         description: `<@${member.id}> entrou e recebeu o cargo visitante.`,
@@ -67,7 +67,14 @@ export async function startBot(client: Client): Promise<void> {
       data: { status: SubmissionStatus.REJECTED, reviewedById: 'SYSTEM', reviewedAt: new Date() },
     });
 
-    await sendSegmentedLog(client, member.guild.id, 'log-whitelist',
+    await writeAuditLog({
+      guildId: member.guild.id,
+      actorId: 'SYSTEM',
+      type: LogType.WHITELIST_REJECTED,
+      description: `WL revogada: ${member.user.tag} saiu do servidor.`,
+    });
+
+    await sendSegmentedLog(client, member.guild.id, CHANNEL_KEYS.LOG_WHITELIST,
       logEmbed({
         title: '🚪 WL Revogada',
         description: `${member.user.tag} saiu do servidor. WL aprovada foi revogada.`,
