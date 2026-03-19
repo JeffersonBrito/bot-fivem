@@ -25,6 +25,7 @@ const CHANNEL_SLOTS: Record<string, string> = {
   log_boost:      CHANNEL_KEYS.LOG_BOOST,
   log_liberacao:  CHANNEL_KEYS.LOG_RELEASE,
   log_suspeitos:  CHANNEL_KEYS.LOG_SUSPECT,
+  boasvindas:     CHANNEL_KEYS.WELCOME,
 };
 
 const CHANNEL_LABELS: Record<string, string> = {
@@ -36,6 +37,7 @@ const CHANNEL_LABELS: Record<string, string> = {
   log_boost:      'Canal Log Boosts',
   log_liberacao:  'Canal Log Liberação',
   log_suspeitos:  'Canal Log Suspeitos',
+  boasvindas:     'Canal Boas-Vindas / Saída',
 };
 
 async function fetchChannelIds(guildId: string): Promise<Record<string, string | null>> {
@@ -54,20 +56,24 @@ function fmtChannel(id: string | null): string {
   return id ? `<#${id}>` : '*Não configurado*';
 }
 
-function buildCanaisEmbed(channels: Record<string, string | null>, page: 1 | 2): EmbedBuilder {
+function buildCanaisEmbed(channels: Record<string, string | null>, page: 1 | 2 | 3): EmbedBuilder {
   const slots = page === 1
     ? ['log_geral', 'log_whitelist', 'log_tickets', 'log_sugestoes']
-    : ['log_badge', 'log_boost', 'log_liberacao', 'log_suspeitos'];
+    : page === 2
+      ? ['log_badge', 'log_boost', 'log_liberacao', 'log_suspeitos']
+      : ['boasvindas'];
   return new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle(`📋 Canais de Log — Página ${page}/2`)
+    .setTitle(`📋 Canais de Log — Página ${page}/3`)
     .addFields(slots.map(s => ({ name: CHANNEL_LABELS[s], value: fmtChannel(channels[s]), inline: true })));
 }
 
-function buildCanaisComponents(page: 1 | 2) {
+function buildCanaisComponents(page: 1 | 2 | 3) {
   const slots = page === 1
     ? ['log_geral', 'log_whitelist', 'log_tickets', 'log_sugestoes']
-    : ['log_badge', 'log_boost', 'log_liberacao', 'log_suspeitos'];
+    : page === 2
+      ? ['log_badge', 'log_boost', 'log_liberacao', 'log_suspeitos']
+      : ['boasvindas'];
 
   const selects = slots.map(slot =>
     new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(
@@ -80,17 +86,20 @@ function buildCanaisComponents(page: 1 | 2) {
     )
   );
 
-  const navRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+  const navButtons = [
     new ButtonBuilder().setCustomId('cfg:page:menu').setLabel('← Voltar').setStyle(ButtonStyle.Secondary),
-    page === 1
-      ? new ButtonBuilder().setCustomId('cfg:page:canais2').setLabel('→ Mais Canais').setStyle(ButtonStyle.Primary)
-      : new ButtonBuilder().setCustomId('cfg:page:canais').setLabel('← Canais 1/2').setStyle(ButtonStyle.Primary),
-  );
+  ];
+  if (page === 1) navButtons.push(new ButtonBuilder().setCustomId('cfg:page:canais2').setLabel('→ Mais Canais').setStyle(ButtonStyle.Primary));
+  if (page === 2) {
+    navButtons.push(new ButtonBuilder().setCustomId('cfg:page:canais').setLabel('← Pág 1').setStyle(ButtonStyle.Primary));
+    navButtons.push(new ButtonBuilder().setCustomId('cfg:page:canais3').setLabel('→ Pág 3').setStyle(ButtonStyle.Primary));
+  }
+  if (page === 3) navButtons.push(new ButtonBuilder().setCustomId('cfg:page:canais2').setLabel('← Pág 2').setStyle(ButtonStyle.Primary));
 
-  return [...selects, navRow];
+  return [...selects, new ActionRowBuilder<ButtonBuilder>().addComponents(...navButtons)];
 }
 
-export async function showCanaisPage(ctx: PanelContext, page: 1 | 2 = 1): Promise<void> {
+export async function showCanaisPage(ctx: PanelContext, page: 1 | 2 | 3 = 1): Promise<void> {
   const channels = await fetchChannelIds(ctx.guildId);
   await ctx.editReply({
     embeds: [buildCanaisEmbed(channels, page)],
@@ -119,9 +128,10 @@ export async function handleCanaisInteraction(
   });
   await writeAuditLog({ guildId: ctx.guildId, actorId: interaction.user.id, type: LogType.CONFIG_CHANGE, description: `Canal ${slot} configurado: ${channelId}` });
 
-  const isPage2 = ['log_badge', 'log_boost', 'log_liberacao', 'log_suspeitos'].includes(slot);
+  const page = ['log_badge', 'log_boost', 'log_liberacao', 'log_suspeitos'].includes(slot) ? 2
+    : slot === 'boasvindas' ? 3 : 1;
   await interaction.deferUpdate();
-  await showCanaisPage(ctx, isPage2 ? 2 : 1);
+  await showCanaisPage(ctx, page);
   await sendSegmentedLog(client, ctx.guildId, CHANNEL_KEYS.LOGS_GENERAL,
     logEmbed({ title: '⚙️ Config Alterada', description: `<@${interaction.user.id}> configurou **${slot}** para <#${channelId}>.`, color: LogColors.INFO }),
   );

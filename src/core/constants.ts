@@ -12,6 +12,7 @@ export const CHANNEL_KEYS = {
   SUGGESTIONS:        'canal-sugestoes',
   SUGGESTIONS_RESULT: 'canal-sugestoes-resultado',
   CAPTCHA_VERIFY:     'captcha:verify',
+  WELCOME:            'canal-boasvindas',
 } as const;
 
 export const ROLE_KEYS = {

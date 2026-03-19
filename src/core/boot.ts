@@ -1,5 +1,6 @@
 // src/core/boot.ts
 import type { Client } from 'discord.js';
+import { EmbedBuilder } from 'discord.js';
 import { ensureGuildSettings } from './guildSettings.js';
 import { prisma } from '../db/prisma.js';
 import { LogType, SubmissionStatus } from '@prisma/client';
@@ -31,38 +32,58 @@ export async function startBot(client: Client): Promise<void> {
     startTicketCron(client);
   });
 
-  // Autorole
+  // Autorole + Boas-vindas
   client.on('guildMemberAdd', async (member) => {
     const settings = await ensureGuildSettings(member.guild.id, member.guild.name);
-    if (!settings.autoroleEnabled) return;
 
-    const roleCfg = await prisma.roleConfig.findUnique({
-      where: { guildId_key: { guildId: member.guild.id, key: ROLE_KEYS.VISITOR } },
-    });
-    if (!roleCfg) return;
+    // Autorole
+    if (settings.autoroleEnabled) {
+      const roleCfg = await prisma.roleConfig.findUnique({
+        where: { guildId_key: { guildId: member.guild.id, key: ROLE_KEYS.VISITOR } },
+      });
+      if (roleCfg) {
+        await member.roles.add(roleCfg.roleId).catch(() => null);
+        await writeAuditLog({
+          guildId: member.guild.id,
+          actorId: member.id,
+          type: LogType.MEMBER_AUTOROLE,
+          description: `Autorole aplicado em ${member.user.tag}`,
+        });
+        await sendSegmentedLog(client, member.guild.id, CHANNEL_KEYS.LOGS_GENERAL,
+          logEmbed({ title: '👤 Autorole', description: `<@${member.id}> entrou e recebeu o cargo visitante.`, color: LogColors.INFO }),
+        );
+      }
+    }
 
-    await member.roles.add(roleCfg.roleId).catch(() => null);
-    await writeAuditLog({
-      guildId: member.guild.id,
-      actorId: member.id,
-      type: LogType.MEMBER_AUTOROLE,
-      description: `Autorole aplicado em ${member.user.tag}`,
-    });
-
-    await sendSegmentedLog(client, member.guild.id, CHANNEL_KEYS.LOGS_GENERAL,
-      logEmbed({
-        title: '👤 Autorole',
-        description: `<@${member.id}> entrou e recebeu o cargo visitante.`,
-        color: LogColors.INFO,
-      }),
-    );
+    // Mensagem de boas-vindas
+    const memberCount = member.guild.memberCount;
+    const welcomeEmbed = new EmbedBuilder()
+      .setColor(0x57f287)
+      .setDescription(
+        `🛬 **Um viajante acabou de chegar!**\n\nOlá <@${member.id}> 👋\nSeja muito bem-vindo(a)! 🎉\nNão se esqueça de ler as regras para evitar punições!\n\n**Total de habitantes: ${memberCount}** 😎`,
+      )
+      .setThumbnail(member.user.displayAvatarURL())
+      .setTimestamp();
+    await sendSegmentedLog(client, member.guild.id, CHANNEL_KEYS.WELCOME, welcomeEmbed);
   });
 
-  // Revogação de WL ao sair
+  // Revogação de WL ao sair + mensagem de saída
   client.on('guildMemberRemove', async (member) => {
     // Guard: com Partials.GuildMember ativo, member.user pode ser null
     if (!member.user) return;
     const settings = await ensureGuildSettings(member.guild.id, member.guild.name);
+
+    // Mensagem de saída
+    const memberCount = member.guild.memberCount;
+    const leaveEmbed = new EmbedBuilder()
+      .setColor(0xed4245)
+      .setDescription(
+        `🛫 **Um viajante acabou de partir!**\n\nAté mais <@${member.id}> 👋\nEsperamos vê-lo(a) novamente!\n\n**Total de habitantes: ${memberCount}** 😎`,
+      )
+      .setThumbnail(member.user.displayAvatarURL())
+      .setTimestamp();
+    await sendSegmentedLog(client, member.guild.id, CHANNEL_KEYS.WELCOME, leaveEmbed);
+
     if (!settings.removeWlOnLeaveEnabled) return;
 
     await prisma.whitelistSubmission.updateMany({

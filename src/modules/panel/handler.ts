@@ -119,6 +119,7 @@ export async function handleConfigComponent(
       case 'cargos':    return showCargosPage(ctx);
       case 'canais':    return showCanaisPage(ctx, 1);
       case 'canais2':   return showCanaisPage(ctx, 2);
+      case 'canais3':   return showCanaisPage(ctx, 3);
       case 'fivemdb':   return showFivemDbPage(ctx);
       case 'servidor':  return showServidorPage(ctx);
       case 'badge':     return showBadgePage(ctx);
