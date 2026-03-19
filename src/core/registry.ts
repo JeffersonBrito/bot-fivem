@@ -8,6 +8,8 @@ import { whitelistModule } from '../modules/whitelist/module.js';
 import { logsModule } from '../modules/logs/module.js';
 import { captchaModule } from '../modules/captcha/module.js';
 import { releaseModule } from '../modules/release/module.js';
+import { suspectModule } from '../modules/suspect/module.js';
+import { utilsModule } from '../modules/utils/module.js';
 
 const modules: BotModule[] = [
   panelModule,
@@ -15,6 +17,8 @@ const modules: BotModule[] = [
   logsModule,
   captchaModule,
   releaseModule,
+  suspectModule,
+  utilsModule,
 ];
 
 export const allCommands = modules.flatMap((m) => m.commands ?? []);
