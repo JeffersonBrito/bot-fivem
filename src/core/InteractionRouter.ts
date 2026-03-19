@@ -30,7 +30,7 @@ export class InteractionRouter {
       if (handler) await handler(interaction, client);
     } catch (err) {
       console.error('[InteractionRouter] Error handling interaction:', err);
-      if (interaction.isRepliable() && !interaction.replied) {
+      if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
         await interaction.reply({
           content: 'Erro interno ao processar sua solicitação.',
           ephemeral: true,
@@ -45,6 +45,8 @@ export class InteractionRouter {
       interaction.isStringSelectMenu() ||
       interaction.isRoleSelectMenu() ||
       interaction.isChannelSelectMenu() ||
+      interaction.isUserSelectMenu() ||
+      interaction.isMentionableSelectMenu() ||
       interaction.isModalSubmit()
     ) {
       return interaction.customId;
