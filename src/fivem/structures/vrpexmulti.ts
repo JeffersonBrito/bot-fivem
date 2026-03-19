@@ -58,14 +58,17 @@ export class VrpexMultiStructure implements FiveMStructure {
     );
     if (steamRows.length === 0) return null;
 
-    const [charRows] = await this.pool.execute<(RowDataPacket & { charCount: number })[]>(
-      `SELECT COUNT(*) AS charCount FROM id_chars WHERE user_id = ?`,
-      [userId],
-    ).catch(() => [[{ charCount: 0 }], []] as any);
+    const charRows = await this.pool
+      .execute<(RowDataPacket & { charCount: number })[]>(
+        `SELECT COUNT(*) AS charCount FROM id_chars WHERE user_id = ?`,
+        [userId],
+      )
+      .then(([r]) => r)
+      .catch((): (RowDataPacket & { charCount: number })[] => []);
 
     return {
       hexId: steamRows[0].identifier,
-      charCount: Number((charRows as any[])[0]?.charCount ?? 0),
+      charCount: Number(charRows[0]?.charCount ?? 0),
     };
   }
 }

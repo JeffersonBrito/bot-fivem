@@ -120,4 +120,50 @@ describe('VrpexMultiStructure', () => {
       [1, 'steam:abc'],
     );
   });
+
+  it('checkWhitelist returns false when value is 0', async () => {
+    const pool = makePool([{ whitelisted: 0 }]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelisted');
+    expect(await s.checkWhitelist('123')).toBe(false);
+  });
+
+  it('checkWhitelist returns false when user not found', async () => {
+    const pool = makePool([]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelisted');
+    expect(await s.checkWhitelist('999')).toBe(false);
+  });
+
+  it('setWhitelistByDiscord uses discord: prefix', async () => {
+    const pool = makePool([]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelisted');
+    await s.setWhitelistByDiscord('456', false);
+    expect(pool.execute).toHaveBeenCalledWith(
+      expect.stringContaining('id_users'),
+      [0, 'discord:456'],
+    );
+  });
+
+  it('isBanned returns true when banned=1', async () => {
+    const pool = makePool([{ banned: 1 }]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelisted');
+    expect(await s.isBanned('123')).toBe(true);
+  });
+
+  it('isBanned returns false when banned=0', async () => {
+    const pool = makePool([{ banned: 0 }]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelisted');
+    expect(await s.isBanned('123')).toBe(false);
+  });
+
+  it('getPlayerInfo returns null when user not found', async () => {
+    const pool = makePool([]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelisted');
+    expect(await s.getPlayerInfo('123')).toBeNull();
+  });
 });
