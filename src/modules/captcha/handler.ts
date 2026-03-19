@@ -36,21 +36,30 @@ export async function handleCaptchaPanelCommand(
   }
 
   const settings = await ensureGuildSettings(interaction.guildId, interaction.guild.name);
-  const text = (settings as any).captchaText ?? DEFAULT_CAPTCHA_TEXT;
+  const customText = (settings as any).captchaText;
+
+  // Tenta buscar o emoji :approve: do servidor
+  const approveEmoji = interaction.guild.emojis.cache.find(e => e.name === 'approve');
+  const approveStr = approveEmoji ? `<:approve:${approveEmoji.id}>` : '☑️';
+
+  const ptDesc = customText
+    ?? `Você precisa confirmar para dar continuidade no acesso a esse servidor. Você tem **10 minutos** para terminar essa verificação **CAPTCHA**, caso contrário será kickado(a) do discord para segurança de todos os outros usuários. Clique no botão abaixo para dar continuidade e responda o **CAPTCHA**:`;
+
+  const enDesc =
+    `You need to confirm to continue accessing this server. You have **10 minutes** to complete this **CAPTCHA** verification, otherwise you will be kicked from Discord for the security of all other users. Click the button below to continue and answer the **CAPTCHA**:`;
 
   const embed = new EmbedBuilder()
-    .setColor(0x5865f2)
-    .setTitle('☑️ Confirmando que você é um humano')
+    .setColor(0x23272a)
     .setDescription(
-      `${text}\n\nVocê tem **10 minutos** para concluir a verificação **CAPTCHA**, ` +
-      `caso contrário será removido do servidor. Clique no botão abaixo para continuar e responda o **CAPTCHA**:`,
+      `${approveStr} **Confirmando que você é um humano**\n${ptDesc}\n\n` +
+      `🇺🇸 **English**\n${approveStr} **Confirming that you are a human**\n${enDesc}`,
     );
 
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId('cap:verify')
-      .setLabel('✅ Verificação')
-      .setStyle(ButtonStyle.Success),
+      .setLabel(`${approveStr} Verificação / Verification`.slice(0, 80))
+      .setStyle(ButtonStyle.Secondary),
   );
 
   await (interaction.channel as any).send({ embeds: [embed], components: [row] });
@@ -119,12 +128,12 @@ async function handleVerifyButton(interaction: ButtonInteraction): Promise<void>
   const selectRow = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(`cap:answer:${userId}`)
-      .setPlaceholder('Selecione o código exibido na imagem')
+      .setPlaceholder('Selecione a opção correta...')
       .addOptions(options.map(o => ({ label: o, value: o }))),
   );
 
   await interaction.editReply({
-    content: 'Digite o código exibido na imagem:',
+    content: `➡️ **${interaction.user.username}**, selecione a opção correspondente a imagem abaixo:`,
     files: [attachment],
     components: [selectRow],
   });
@@ -205,7 +214,7 @@ async function handleAnswerSelect(
       const selectRow = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
         new StringSelectMenuBuilder()
           .setCustomId(`cap:answer:${userId}`)
-          .setPlaceholder('Selecione o código exibido na imagem')
+          .setPlaceholder('Selecione a opção correta...')
           .addOptions(newOptions.map(o => ({ label: o, value: o }))),
       );
 
