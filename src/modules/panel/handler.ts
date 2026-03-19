@@ -1,161 +1,150 @@
-import { LogType, WhitelistMode } from '@prisma/client';
+// src/modules/panel/handler.ts
 import {
-  type ButtonInteraction,
-  type ChannelSelectMenuInteraction,
   type ChatInputCommandInteraction,
   type Client,
   type Interaction,
-  type RoleSelectMenuInteraction,
-  type StringSelectMenuInteraction,
-  PermissionsBitField
+  PermissionsBitField,
 } from 'discord.js';
-import { CHANNEL_KEYS, ROLE_KEYS } from '../../core/constants.js';
 import { ensureGuildSettings } from '../../core/guildSettings.js';
-import { prisma } from '../../db/prisma.js';
-import { pushLogToChannel, writeAuditLog } from '../logs/audit.js';
-import { errEmbed } from '../../utils/embeds.js';
-import { buildConfigComponents, buildConfigEmbed } from './components.js';
+import { configSessions } from '../../utils/ConfigSession.js';
+import { errEmbed, warnEmbed } from '../../utils/embeds.js';
+import { buildMainMenuEmbed, buildMainMenuComponents } from './components.js';
+import { showGeralPage, handleGeralInteraction } from './pages/geral.js';
+import { showCargosPage, handleCargosInteraction } from './pages/cargos.js';
+import { showCanaisPage, handleCanaisInteraction } from './pages/canais.js';
+import { showFivemDbPage, handleFivemDbInteraction } from './pages/fivemdb.js';
+import { showServidorPage, handleServidorInteraction } from './pages/servidor.js';
+import { showBadgePage, handleBadgeInteraction } from './pages/badge.js';
+import { showTicketsPage, handleTicketsInteraction } from './pages/tickets.js';
+import { showSugestoesPage, handleSugestoesInteraction } from './pages/sugestoes.js';
+import { showLiberacaoPage, handleLiberacaoInteraction } from './pages/liberacao.js';
+import { showPerfilPage, handlePerfilInteraction } from './pages/perfil.js';
+
+/** Contexto partilhado pelas páginas para editar a resposta do painel */
+export type PanelContext = {
+  guildId: string;
+  guildName: string;
+  editReply: (data: any) => Promise<any>;
+};
 
 function hasAdmin(interaction: ChatInputCommandInteraction): boolean {
   if (!interaction.inGuild() || !interaction.memberPermissions) return false;
   return interaction.memberPermissions.has(PermissionsBitField.Flags.Administrator);
 }
 
-async function refreshPanel(interaction: {
-  guildId: string;
-  guildName: string;
-  editReply: (data: any) => Promise<any>;
-}) {
-  const settings = await ensureGuildSettings(interaction.guildId, interaction.guildName);
-  await interaction.editReply({
-    embeds: [buildConfigEmbed(settings)],
-    components: buildConfigComponents()
+export async function showMainMenu(ctx: PanelContext): Promise<void> {
+  await ensureGuildSettings(ctx.guildId, ctx.guildName);
+  await ctx.editReply({
+    embeds: [buildMainMenuEmbed()],
+    components: buildMainMenuComponents(),
   });
 }
 
-export async function handleConfigCommand(interaction: ChatInputCommandInteraction, _client: Client) {
+export async function handleConfigCommand(
+  interaction: ChatInputCommandInteraction,
+  client: Client,
+): Promise<void> {
   if (!interaction.guildId || !interaction.guild) return;
   if (!hasAdmin(interaction)) {
-    await interaction.reply({ embeds: [errEmbed('Voce precisa de Administrador para configurar o bot.')], ephemeral: true });
+    await interaction.reply({
+      embeds: [errEmbed('Você precisa de permissão de Administrador.')],
+      ephemeral: true,
+    });
     return;
   }
 
   await interaction.deferReply({ ephemeral: true });
-  await refreshPanel({
+
+  // Cria sessão — callback de expiração edita o painel para mostrar sessão encerrada
+  configSessions.create(interaction.guildId, interaction.user.id, async () => {
+    try {
+      await interaction.editReply({
+        embeds: [warnEmbed('⏰ Sessão expirada. Use /config novamente para reabrir o painel.')],
+        components: [],
+      });
+    } catch { /* token do interaction pode ter expirado (>15min) */ }
+  });
+
+  await showMainMenu({
     guildId: interaction.guildId,
     guildName: interaction.guild.name,
-    editReply: interaction.editReply.bind(interaction)
+    editReply: interaction.editReply.bind(interaction),
   });
 }
 
 export async function handleConfigComponent(
   interaction: Interaction,
-  client: Client
-) {
+  client: Client,
+): Promise<void> {
+  // Aceita: botões, selects, modal submits (todos com prefixo cfg:)
   if (
-    !interaction.isStringSelectMenu() &&
     !interaction.isButton() &&
+    !interaction.isStringSelectMenu() &&
     !interaction.isRoleSelectMenu() &&
-    !interaction.isChannelSelectMenu()
+    !interaction.isChannelSelectMenu() &&
+    !interaction.isModalSubmit()
   ) return;
+
   if (!interaction.guildId || !interaction.guild) return;
-  await ensureGuildSettings(interaction.guildId, interaction.guild.name);
 
-  if (interaction.isStringSelectMenu() && interaction.customId === 'cfg:wl:mode') {
-    const selected = interaction.values[0] as WhitelistMode;
-    await prisma.guildSettings.update({
-      where: { id: interaction.guildId },
-      data: { whitelistMode: selected }
-    });
-
-    await writeAuditLog({
-      guildId: interaction.guildId,
-      actorId: interaction.user.id,
-      type: LogType.CONFIG_CHANGE,
-      description: `Whitelist mode alterado para ${selected}`
-    });
-
-    await interaction.deferUpdate();
-    await refreshPanel({
-      guildId: interaction.guildId,
-      guildName: interaction.guild.name,
-      editReply: interaction.editReply.bind(interaction)
-    });
-    await pushLogToChannel(client, interaction.guildId, `⚙️ ${interaction.user} alterou modo da whitelist para **${selected}**.`);
-    return;
-  }
-
-  if (interaction.isButton() && interaction.customId.startsWith('cfg:toggle:')) {
-    const key = interaction.customId.replace('cfg:toggle:', '');
-    const current = await prisma.guildSettings.findUniqueOrThrow({ where: { id: interaction.guildId } });
-
-    if (key === 'autorole') {
-      await prisma.guildSettings.update({ where: { id: interaction.guildId }, data: { autoroleEnabled: !current.autoroleEnabled } });
-    }
-
-    if (key === 'removewl') {
-      await prisma.guildSettings.update({
-        where: { id: interaction.guildId },
-        data: { removeWlOnLeaveEnabled: !current.removeWlOnLeaveEnabled }
+  // Modal submits não verificam sessão (modal foi aberto dentro da sessão)
+  if (!interaction.isModalSubmit()) {
+    if (!configSessions.has(interaction.guildId, interaction.user.id)) {
+      await interaction.reply({
+        embeds: [errEmbed('⏰ Sessão expirada. Use /config novamente.')],
+        ephemeral: true,
       });
+      return;
     }
+    configSessions.refresh(interaction.guildId, interaction.user.id);
+  }
 
+  const customId = (interaction as any).customId as string;
+  const parts = customId.split(':');
+  // parts[0] = 'cfg', parts[1] = section/page
+
+  // Navegação entre páginas
+  if (parts[1] === 'page' && interaction.isButton()) {
     await interaction.deferUpdate();
-    await refreshPanel({
+    const ctx: PanelContext = {
       guildId: interaction.guildId,
       guildName: interaction.guild.name,
-      editReply: interaction.editReply.bind(interaction)
-    });
-    await pushLogToChannel(client, interaction.guildId, `⚙️ ${interaction.user} atualizou toggle de configuração (${key}).`);
+      editReply: interaction.editReply.bind(interaction),
+    };
+
+    switch (parts[2]) {
+      case 'menu':      return showMainMenu(ctx);
+      case 'geral':     return showGeralPage(ctx);
+      case 'cargos':    return showCargosPage(ctx);
+      case 'canais':    return showCanaisPage(ctx, 1);
+      case 'canais2':   return showCanaisPage(ctx, 2);
+      case 'fivemdb':   return showFivemDbPage(ctx);
+      case 'servidor':  return showServidorPage(ctx);
+      case 'badge':     return showBadgePage(ctx);
+      case 'tickets':   return showTicketsPage(ctx);
+      case 'sugestoes': return showSugestoesPage(ctx);
+      case 'liberacao': return showLiberacaoPage(ctx);
+      case 'perfil':    return showPerfilPage(ctx);
+    }
     return;
   }
 
-  if (interaction.isRoleSelectMenu()) {
-    const roleId = interaction.values[0];
-    let configKey: string | null = null;
+  // Despachar para o handler da página correta pelo segundo segmento do customId
+  const page = parts[1];
+  const ctx: PanelContext = {
+    guildId: interaction.guildId,
+    guildName: interaction.guild.name,
+    editReply: interaction.editReply.bind(interaction),
+  };
 
-    if (interaction.customId === 'cfg:role:visitor') configKey = ROLE_KEYS.VISITOR;
-    if (interaction.customId === 'cfg:role:approved') configKey = ROLE_KEYS.APPROVED_AUTO;
-
-    if (!configKey) return;
-
-    await prisma.roleConfig.upsert({
-      where: { guildId_key: { guildId: interaction.guildId, key: configKey } },
-      update: { roleId },
-      create: { guildId: interaction.guildId, key: configKey, roleId }
-    });
-
-    await interaction.deferUpdate();
-    await refreshPanel({
-      guildId: interaction.guildId,
-      guildName: interaction.guild.name,
-      editReply: interaction.editReply.bind(interaction)
-    });
-    await pushLogToChannel(client, interaction.guildId, `🧩 ${interaction.user} configurou ${configKey} para <@&${roleId}>.`);
-    return;
-  }
-
-  if (interaction.isChannelSelectMenu()) {
-    const channelId = interaction.values[0];
-    let configKey: string | null = null;
-
-    if (interaction.customId === 'cfg:channel:logs') configKey = CHANNEL_KEYS.LOGS_GENERAL;
-    if (interaction.customId === 'cfg:channel:wlreview') configKey = CHANNEL_KEYS.WHITELIST_REVIEW;
-
-    if (!configKey) return;
-
-    await prisma.channelConfig.upsert({
-      where: { guildId_key: { guildId: interaction.guildId, key: configKey } },
-      update: { channelId },
-      create: { guildId: interaction.guildId, key: configKey, channelId }
-    });
-
-    await interaction.deferUpdate();
-    await refreshPanel({
-      guildId: interaction.guildId,
-      guildName: interaction.guild.name,
-      editReply: interaction.editReply.bind(interaction)
-    });
-    await pushLogToChannel(client, interaction.guildId, `🧩 ${interaction.user} configurou ${configKey} para <#${channelId}>.`);
-  }
+  if (page === 'geral')     return handleGeralInteraction(interaction, ctx, client);
+  if (page === 'cargos')    return handleCargosInteraction(interaction, ctx, client);
+  if (page === 'canais')    return handleCanaisInteraction(interaction, ctx, client);
+  if (page === 'fivemdb')   return handleFivemDbInteraction(interaction, ctx, client);
+  if (page === 'servidor')  return handleServidorInteraction(interaction, ctx, client);
+  if (page === 'badge')     return handleBadgeInteraction(interaction, ctx, client);
+  if (page === 'tickets')   return handleTicketsInteraction(interaction, ctx, client);
+  if (page === 'sugestoes') return handleSugestoesInteraction(interaction, ctx, client);
+  if (page === 'liberacao') return handleLiberacaoInteraction(interaction, ctx, client);
+  if (page === 'perfil')    return handlePerfilInteraction(interaction, ctx, client);
 }
