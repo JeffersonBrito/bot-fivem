@@ -1,15 +1,15 @@
 // src/modules/captcha/module.ts
-import type { GuildMember } from 'discord.js';
+import { SlashCommandBuilder } from 'discord.js';
 import type { BotModule } from '../../core/types.js';
-import { handleGuildMemberAdd, handleCaptchaInteraction } from './handler.js';
+import { handleCaptchaPanelCommand, handleCaptchaInteraction } from './handler.js';
 
 export const captchaModule: BotModule = {
-  events: [
+  commands: [
     {
-      name: 'guildMemberAdd',
-      execute: async (member: GuildMember) => {
-        await handleGuildMemberAdd(member);
-      },
+      data: new SlashCommandBuilder()
+        .setName('captcha-panel')
+        .setDescription('Posta o painel fixo de verificação CAPTCHA no canal atual.'),
+      execute: (interaction) => handleCaptchaPanelCommand(interaction),
     },
   ],
   interactions: {

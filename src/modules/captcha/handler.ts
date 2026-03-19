@@ -6,11 +6,11 @@ import {
   ButtonStyle,
   ChannelType,
   EmbedBuilder,
+  PermissionsBitField,
   StringSelectMenuBuilder,
   type ButtonInteraction,
   type Client,
   type Guild,
-  type GuildMember,
   type Interaction,
   type StringSelectMenuInteraction,
 } from 'discord.js';
@@ -24,39 +24,37 @@ import { createSession, deleteSession, getSession, updateSession } from './store
 
 const DEFAULT_CAPTCHA_TEXT = 'Você precisa confirmar que é humano para acessar o servidor.';
 
-// ── guildMemberAdd ──────────────────────────────────────────────────────────
+// ── /captcha-panel command ───────────────────────────────────────────────────
 
-export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
-  const settings = await ensureGuildSettings(member.guild.id, member.guild.name);
-  if (!(settings as any).captchaEnabled) return;
+export async function handleCaptchaPanelCommand(
+  interaction: import('discord.js').ChatInputCommandInteraction,
+): Promise<void> {
+  if (!interaction.guildId || !interaction.guild || !interaction.channel) return;
+  if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.Administrator)) {
+    await interaction.reply({ content: 'Você precisa de permissão de Administrador.', ephemeral: true });
+    return;
+  }
 
-  const channelCfg = await prisma.channelConfig.findUnique({
-    where: { guildId_key: { guildId: member.guild.id, key: CHANNEL_KEYS.CAPTCHA_VERIFY } },
-  });
-  if (!channelCfg) return;
-
-  const guild = member.client.guilds.cache.get(member.guild.id);
-  if (!guild) return;
-
-  const channel = await guild.channels.fetch(channelCfg.channelId).catch(() => null);
-  if (!channel || channel.type !== ChannelType.GuildText) return;
-
+  const settings = await ensureGuildSettings(interaction.guildId, interaction.guild.name);
   const text = (settings as any).captchaText ?? DEFAULT_CAPTCHA_TEXT;
 
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle('🛡️ Verificação Necessária')
-    .setDescription(`<@${member.id}>\n\n${text}`)
-    .setFooter({ text: 'Clique no botão abaixo para iniciar a verificação. Você tem 10 minutos.' });
+    .setTitle('☑️ Confirmando que você é um humano')
+    .setDescription(
+      `${text}\n\nVocê tem **10 minutos** para concluir a verificação **CAPTCHA**, ` +
+      `caso contrário será removido do servidor. Clique no botão abaixo para continuar e responda o **CAPTCHA**:`,
+    );
 
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
-      .setCustomId(`cap:verify:${member.id}`)
-      .setLabel('✅ Verificar')
+      .setCustomId('cap:verify')
+      .setLabel('✅ Verificação')
       .setStyle(ButtonStyle.Success),
   );
 
-  await (channel as any).send({ embeds: [embed], components: [row] }).catch(() => null);
+  await (interaction.channel as any).send({ embeds: [embed], components: [row] });
+  await interaction.reply({ content: '✅ Painel de verificação postado.', ephemeral: true });
 }
 
 // ── Interaction dispatcher ──────────────────────────────────────────────────
@@ -70,13 +68,13 @@ export async function handleCaptchaInteraction(
 
   const parts = customId.split(':');
   const action = parts[1]; // 'verify' | 'answer'
-  const userId = parts[2];
 
   if (action === 'verify' && interaction.isButton()) {
-    await handleVerifyButton(interaction, userId);
+    await handleVerifyButton(interaction);
     return;
   }
   if (action === 'answer' && interaction.isStringSelectMenu()) {
+    const userId = parts[2];
     await handleAnswerSelect(interaction, userId);
     return;
   }
@@ -84,9 +82,10 @@ export async function handleCaptchaInteraction(
 
 // ── Verify button ───────────────────────────────────────────────────────────
 
-async function handleVerifyButton(interaction: ButtonInteraction, userId: string): Promise<void> {
-  if (interaction.user.id !== userId) return;
+async function handleVerifyButton(interaction: ButtonInteraction): Promise<void> {
   if (!interaction.guildId || !interaction.guild) return;
+
+  const userId = interaction.user.id;
 
   // Prevent double-click race: if session already exists, ignore
   const sessionKey = `${interaction.guildId}:${userId}`;
