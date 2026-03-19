@@ -1,10 +1,21 @@
 // src/modules/logs/module.ts
 import type { BotModule } from '../../core/types.js';
+import type { GuildMember } from 'discord.js';
+import { handleBadgeUpdate } from './badge.js';
+import { handleBoostUpdate } from './boost.js';
 
-// O módulo de logs não tem slash commands nem interaction handlers próprios.
-// Apenas exporta events para listeners futuros (badge, boost — Fase 4).
 export const logsModule: BotModule = {
   commands: [],
-  events: [],
+  events: [
+    {
+      name: 'guildMemberUpdate',
+      execute: async (before: GuildMember, after: GuildMember) => {
+        await Promise.all([
+          handleBadgeUpdate(before, after, after.client),
+          handleBoostUpdate(before, after, after.client),
+        ]);
+      },
+    },
+  ],
   interactions: {},
 };
