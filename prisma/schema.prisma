@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WhitelistMode {
+  AUTO
+  STAFF
+  RELEASE_ONLY
+}
+
+enum LogType {
+  CONFIG_CHANGE
+  WHITELIST_SUBMITTED
+  WHITELIST_APPROVED
+  WHITELIST_REJECTED
+  MEMBER_AUTOROLE
+  RELEASE_EVENT
+  SYSTEM_EVENT
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model GuildSettings {
+  id                      String         @id
+  guildName               String
+  whitelistMode           WhitelistMode  @default(AUTO)
+  whitelistPassPercent    Int            @default(70)
+  whitelistEnabled        Boolean        @default(true)
+  autoroleEnabled         Boolean        @default(true)
+  removeWlOnLeaveEnabled  Boolean        @default(true)
+  suspiciousMode          String         @default("ROLE")
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  channels                ChannelConfig[]
+  roles                   RoleConfig[]
+  autoQuestions           WhitelistAutoQuestion[]
+  textQuestions           WhitelistTextQuestion[]
+  submissions             WhitelistSubmission[]
+  logs                    AuditLog[]
+}
+
+model ChannelConfig {
+  id        String   @id @default(cuid())
+  guildId   String
+  key       String
+  channelId String
+
+  guild     GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, key])
+}
+
+model RoleConfig {
+  id        String   @id @default(cuid())
+  guildId   String
+  key       String
+  roleId    String
+
+  guild     GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, key])
+}
+
+model WhitelistAutoQuestion {
+  id        String   @id @default(cuid())
+  guildId   String
+  order     Int
+  prompt    String
+  optionA   String
+  optionB   String
+  optionC   String
+  optionD   String
+  correct   String
+
+  guild     GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, order])
+}
+
+model WhitelistTextQuestion {
+  id        String   @id @default(cuid())
+  guildId   String
+  order     Int
+  prompt    String
+
+  guild     GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, order])
+}
+
+model WhitelistSubmission {
+  id             String           @id @default(cuid())
+  guildId        String
+  userId         String
+  username       String
+  mode           WhitelistMode
+  scorePercent   Int?
+  status         SubmissionStatus @default(PENDING)
+  createdAt      DateTime         @default(now())
+  reviewedAt     DateTime?
+  reviewedById   String?
+
+  guild          GuildSettings    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  answers        WhitelistAnswer[]
+
+  @@index([guildId, userId, status])
+}
+
+model WhitelistAnswer {
+  id             String   @id @default(cuid())
+  submissionId   String
+  question       String
+  answer         String
+  isCorrect      Boolean?
+
+  submission     WhitelistSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  guildId      String
+  actorId      String?
+  type         LogType
+  description  String
+  payload      String?
+  createdAt    DateTime @default(now())
+
+  guild        GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, createdAt])
+}
