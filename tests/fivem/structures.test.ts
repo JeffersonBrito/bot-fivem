@@ -65,6 +65,20 @@ describe('VrpexStructure', () => {
     expect(await s.isBanned('123456789')).toBe(true);
   });
 
+  it('isBanned returns false when banned=0', async () => {
+    pool = makePool([{ banned: 0 }]);
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    expect(await s.isBanned('123456789')).toBe(false);
+  });
+
+  it('isBanned returns false when user not found', async () => {
+    pool = makePool([]);
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    expect(await s.isBanned('999')).toBe(false);
+  });
+
   it('getPlayerInfo returns null when not found', async () => {
     const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
     const s = new VrpexStructure(pool);

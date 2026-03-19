@@ -4,13 +4,14 @@
 //   vrp_users(id INT, whitelisted TINYINT(1), banned TINYINT(1))
 //   vrp_chars(id INT, user_id INT)
 import type { Pool } from 'mysql2/promise';
+import type { RowDataPacket } from 'mysql2';
 import type { FiveMStructure } from '../types.js';
 
 export class VrpexStructure implements FiveMStructure {
   constructor(private readonly pool: Pool) {}
 
   async checkWhitelist(discordId: string): Promise<boolean> {
-    const [rows] = await this.pool.execute<any[]>(
+    const [rows] = await this.pool.execute<(RowDataPacket & { whitelisted: number })[]>(
       `SELECT u.whitelisted
        FROM vrp_users u
        INNER JOIN vrp_user_ids uid ON uid.user_id = u.id
@@ -41,7 +42,7 @@ export class VrpexStructure implements FiveMStructure {
   }
 
   async isBanned(discordId: string): Promise<boolean> {
-    const [rows] = await this.pool.execute<any[]>(
+    const [rows] = await this.pool.execute<(RowDataPacket & { banned: number })[]>(
       `SELECT u.banned
        FROM vrp_users u
        INNER JOIN vrp_user_ids uid ON uid.user_id = u.id
@@ -52,7 +53,7 @@ export class VrpexStructure implements FiveMStructure {
   }
 
   async getPlayerInfo(discordId: string): Promise<{ hexId: string; charCount: number } | null> {
-    const [rows] = await this.pool.execute<any[]>(
+    const [rows] = await this.pool.execute<(RowDataPacket & { hexId: string; charCount: number })[]>(
       `SELECT steam.identifier AS hexId, COUNT(c.id) AS charCount
        FROM vrp_user_ids uid
        INNER JOIN vrp_user_ids steam
