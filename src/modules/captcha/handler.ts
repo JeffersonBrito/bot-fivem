@@ -5,13 +5,8 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
-  ContainerBuilder,
-  MessageFlags,
   PermissionsBitField,
-  SeparatorBuilder,
-  SeparatorSpacingSize,
   StringSelectMenuBuilder,
-  TextDisplayBuilder,
   type ButtonInteraction,
   type Client,
   type Guild,
@@ -57,17 +52,21 @@ export async function handleCaptchaPanelCommand(
       .setStyle(ButtonStyle.Secondary),
   );
 
-  const container = new ContainerBuilder()
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# 🇧🇷 / 🇵🇹 Português'))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`### ${approveStr} Confirmando que você é um humano\n${ptBody}`))
-    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Large).setDivider(true))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# 🇺🇸 English'))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`### ${approveStr} Confirming that you are a human\n${enBody}`))
-    .addActionRowComponents(buttonRow);
+  const content = [
+    `-# 🇧🇷 / 🇵🇹 Português`,
+    `### ${approveStr} Confirmando que você é um humano`,
+    ptBody,
+    ``,
+    `---`,
+    ``,
+    `-# 🇺🇸 English`,
+    `### ${approveStr} Confirming that you are a human`,
+    enBody,
+  ].join('\n');
 
   await (interaction.channel as any).send({
-    components: [container],
-    flags: MessageFlags.IsComponentsV2,
+    content,
+    components: [buttonRow],
   });
   await interaction.reply({ content: '✅ Painel de verificação postado.', ephemeral: true });
 }
