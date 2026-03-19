@@ -12,6 +12,7 @@ import { suspectModule } from '../modules/suspect/module.js';
 import { utilsModule } from '../modules/utils/module.js';
 import { suggestionsModule } from '../modules/suggestions/module.js';
 import { serverInfoModule } from '../modules/server-info/module.js';
+import { ticketsModule } from '../modules/tickets/module.js';
 
 const modules: BotModule[] = [
   panelModule,
@@ -23,6 +24,7 @@ const modules: BotModule[] = [
   utilsModule,
   suggestionsModule,
   serverInfoModule,
+  ticketsModule,
 ];
 
 export const allCommands = modules.flatMap((m) => m.commands ?? []);

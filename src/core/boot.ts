@@ -11,6 +11,7 @@ import { registerEvents } from './EventLoader.js';
 import { InteractionRouter } from './InteractionRouter.js';
 import { allCommands, allEvents, allInteractions } from './registry.js';
 import { env } from '../config/env.js';
+import { startTicketCron } from '../modules/tickets/handler.js';
 
 export async function startBot(client: Client): Promise<void> {
   // Registrar events dos módulos
@@ -26,6 +27,8 @@ export async function startBot(client: Client): Promise<void> {
     for (const guild of client.guilds.cache.values()) {
       await ensureGuildSettings(guild.id, guild.name);
     }
+
+    startTicketCron(client);
   });
 
   // Autorole
