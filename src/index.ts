@@ -1,8 +1,10 @@
-import { startBot } from './core/discord.js';
-import { prisma } from './db/prisma.js';
+// src/index.ts
 import './config/env.js';
+import { client } from './core/client.js';
+import { prisma } from './db/prisma.js';
+import { startBot } from './core/boot.js';
 
-startBot().catch(async (error) => {
+startBot(client).catch(async (error) => {
   console.error('Falha ao iniciar bot', error);
   await prisma.$disconnect();
   process.exit(1);
