@@ -53,9 +53,9 @@ model GuildSettings {
   suspiciousMode          String         @default("ROLE")
   fivemDbStructure        String?
   fivemDbHost             String?
-  fivemDbPort             Int?           @default(3306)
+  fivemDbPort             Int            @default(3306)
   fivemDbUser             String?
-  fivemDbPassEnc          String?
+  fivemDbPassEnc          String?  // AES-256-GCM encrypted — use src/utils/crypto.ts to decrypt
   fivemDbName             String?
   fivemCfxCode            String?
   ticketInactivityHours   Int            @default(24)
@@ -200,15 +200,17 @@ model Ticket {
   guildId      String
   userId       String
   channelId    String
-  categoryId   String
+  categoryId   String?
   status       TicketStatus @default(OPEN)
   lastActivity DateTime     @default(now())
   createdAt    DateTime     @default(now())
   closedAt     DateTime?
   closedById   String?
-  guild        GuildSettings  @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  category     TicketCategory @relation(fields: [categoryId], references: [id])
+  guild        GuildSettings   @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  category     TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  @@unique([channelId])
   @@index([guildId, status])
+  @@index([status, lastActivity])
 }
 
 model Suggestion {
@@ -225,6 +227,7 @@ model Suggestion {
   createdAt    DateTime         @default(now())
   guild        GuildSettings    @relation(fields: [guildId], references: [id], onDelete: Cascade)
   @@index([guildId, status])
+  @@index([messageId])
 }
 
 model ReleaseEntry {
@@ -247,4 +250,5 @@ model BoostLog {
   boostedSince DateTime?
   detectedAt   DateTime    @default(now())
   guild        GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  @@index([guildId, userId])
 }
