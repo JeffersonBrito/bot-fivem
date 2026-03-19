@@ -54,7 +54,7 @@ export async function handleCaptchaPanelCommand(
       .setCustomId('cap:verify')
       .setLabel('Verificação / Verification')
       .setEmoji(approveEmoji ? { id: approveEmoji.id, name: 'approve' } : { name: '☑️' })
-      .setStyle(ButtonStyle.Primary),
+      .setStyle(ButtonStyle.Secondary),
   );
 
   const container = new ContainerBuilder()
