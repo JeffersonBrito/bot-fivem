@@ -88,6 +88,10 @@ async function handleVerifyButton(interaction: ButtonInteraction, userId: string
   if (interaction.user.id !== userId) return;
   if (!interaction.guildId || !interaction.guild) return;
 
+  // Prevent double-click race: if session already exists, ignore
+  const sessionKey = `${interaction.guildId}:${userId}`;
+  if (getSession(sessionKey)) return;
+
   await interaction.deferReply({ ephemeral: true });
 
   const code = generateCaptchaCode();
@@ -95,7 +99,6 @@ async function handleVerifyButton(interaction: ButtonInteraction, userId: string
   const wrong = generateWrongOptions(code);
   const options = [code, ...wrong].sort(() => Math.random() - 0.5);
 
-  const sessionKey = `${interaction.guildId}:${userId}`;
   createSession(
     sessionKey,
     {
@@ -109,7 +112,7 @@ async function handleVerifyButton(interaction: ButtonInteraction, userId: string
       userId,
       interaction.channelId,
       interaction.message.id,
-      interaction.guild!,
+      interaction.client,
     ),
   );
 
@@ -155,7 +158,7 @@ async function handleAnswerSelect(
       where: { guildId_key: { guildId: interaction.guildId, key: ROLE_KEYS.CAPTCHA_VERIFIED } },
     });
 
-    const member = interaction.guild.members.cache.get(userId);
+    const member = await interaction.guild.members.fetch(userId).catch(() => null);
     if (member && roleCfg) {
       await member.roles.add(roleCfg.roleId).catch(() => null);
     }
@@ -175,7 +178,7 @@ async function handleAnswerSelect(
     if (remaining <= 0) {
       deleteSession(sessionKey);
 
-      const member = interaction.guild.members.cache.get(userId);
+      const member = await interaction.guild.members.fetch(userId).catch(() => null);
       await member?.kick('Falhou no CAPTCHA de verificação').catch(() => null);
 
       await writeAuditLog({
@@ -243,9 +246,12 @@ async function onSessionExpire(
   userId: string,
   channelId: string,
   messageId: string,
-  guild: Guild,
+  client: Client,
 ): Promise<void> {
-  const member = guild.members.cache.get(userId);
+  const guild = client.guilds.cache.get(guildId);
+  if (!guild) return;
+
+  const member = await guild.members.fetch(userId).catch(() => null);
   await member?.kick('Tempo de verificação CAPTCHA expirado').catch(() => null);
 
   await writeAuditLog({

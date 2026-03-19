@@ -96,7 +96,7 @@ function makeMember(guildId: string, userId: string, channel = makeChannel()) {
 function makeGuildWithChannel(channel = makeChannel()) {
   return {
     id: 'g1',
-    members: { cache: { get: vi.fn() } },
+    members: { cache: { get: vi.fn() }, fetch: vi.fn().mockResolvedValue(null) },
     channels: { fetch: vi.fn().mockResolvedValue(channel) },
   };
 }
@@ -175,7 +175,8 @@ describe('handleCaptchaInteraction — verify button', () => {
   });
 
   it('creates session and replies with image when userId matches', async () => {
-    const { createSession } = await import('../../../src/modules/captcha/store.js');
+    const { createSession, getSession } = await import('../../../src/modules/captcha/store.js');
+    (getSession as any).mockReturnValue(null);
     const { handleCaptchaInteraction } = await import('../../../src/modules/captcha/handler.js');
 
     const interaction = {
@@ -187,6 +188,7 @@ describe('handleCaptchaInteraction — verify button', () => {
       guild: makeGuildWithChannel(),
       message: { id: 'msgId' },
       channelId: 'ch1',
+      client: { guilds: { cache: { get: vi.fn() } } },
       deferReply: vi.fn().mockResolvedValue(undefined),
       editReply: vi.fn().mockResolvedValue(undefined),
     } as unknown as Interaction;
@@ -232,7 +234,7 @@ describe('handleCaptchaInteraction — answer select', () => {
     const channel = makeChannel();
     const guild = {
       id: 'g1',
-      members: { cache: { get: vi.fn().mockReturnValue(mockMember) } },
+      members: { fetch: vi.fn().mockResolvedValue(mockMember) },
       channels: { fetch: vi.fn().mockResolvedValue(channel) },
     };
 
@@ -273,7 +275,7 @@ describe('handleCaptchaInteraction — answer select', () => {
     const channel = makeChannel();
     const guild = {
       id: 'g1',
-      members: { cache: { get: vi.fn().mockReturnValue(mockMember) } },
+      members: { fetch: vi.fn().mockResolvedValue(mockMember) },
       channels: { fetch: vi.fn().mockResolvedValue(channel) },
     };
 
@@ -335,7 +337,8 @@ describe('handleCaptchaInteraction — answer select', () => {
   });
 
   it('onSessionExpire callback kicks member and writes MEMBER_KICK log', async () => {
-    const { createSession } = await import('../../../src/modules/captcha/store.js');
+    const { createSession, getSession } = await import('../../../src/modules/captcha/store.js');
+    (getSession as any).mockReturnValue(null);
     const { writeAuditLog } = await import('../../../src/modules/logs/audit.js');
     const { handleCaptchaInteraction } = await import('../../../src/modules/captcha/handler.js');
 
@@ -347,8 +350,12 @@ describe('handleCaptchaInteraction — answer select', () => {
     const guild = {
       id: 'g1',
       name: 'TestGuild',
-      members: { cache: { get: vi.fn().mockReturnValue(mockMember) } },
+      members: { fetch: vi.fn().mockResolvedValue(mockMember) },
       channels: { fetch: vi.fn().mockResolvedValue(channel) },
+    };
+
+    const mockClient = {
+      guilds: { cache: { get: vi.fn().mockReturnValue(guild) } },
     };
 
     let capturedOnExpire: (() => void) | undefined;
@@ -367,6 +374,7 @@ describe('handleCaptchaInteraction — answer select', () => {
       guild,
       message: { id: 'msgId' },
       channelId: 'ch1',
+      client: mockClient,
       deferReply: vi.fn().mockResolvedValue(undefined),
       editReply: vi.fn().mockResolvedValue(undefined),
     } as unknown as Interaction;
