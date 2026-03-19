@@ -1,14 +1,26 @@
+// src/core/constants.ts
 export const CHANNEL_KEYS = {
-  LOGS_GENERAL: 'CHANNEL_LOGS_GENERAL',
-  WHITELIST_REVIEW: 'CHANNEL_WHITELIST_REVIEW',
-  RELEASE: 'CHANNEL_RELEASE',
-  SERVER_INFO: 'CHANNEL_SERVER_INFO',
-  SUGGESTIONS: 'CHANNEL_SUGGESTIONS'
+  LOGS_GENERAL:       'log-geral',
+  WHITELIST_REVIEW:   'log-whitelist-review',
+  LOG_WHITELIST:      'log-whitelist',
+  LOG_TICKETS:        'log-tickets',
+  LOG_SUGGESTIONS:    'log-sugestoes',
+  LOG_BADGE:          'log-badge',
+  LOG_BOOST:          'log-boost',
+  LOG_RELEASE:        'log-liberacao',
+  LOG_SUSPECT:        'log-suspeitos',
+  SUGGESTIONS:        'canal-sugestoes',
+  SUGGESTIONS_RESULT: 'canal-sugestoes-resultado',
 } as const;
 
 export const ROLE_KEYS = {
-  VISITOR: 'ROLE_VISITOR',
-  APPROVED_AUTO: 'ROLE_APPROVED_AUTO',
-  STAFF_REVIEW: 'ROLE_STAFF_REVIEW',
-  BAN: 'ROLE_BAN'
+  VISITOR:        'role-visitante',
+  APPROVED_AUTO:  'role-aprovado-auto',
+  STAFF_REVIEW:   'role-staff',
+  STAFF_RELEASE:  'role-staff-release',
+  RELEASED:       'role-liberado',
+  SUSPECT:        'role-suspeito',
 } as const;
+
+export type ChannelKey = typeof CHANNEL_KEYS[keyof typeof CHANNEL_KEYS];
+export type RoleKey = typeof ROLE_KEYS[keyof typeof ROLE_KEYS];
