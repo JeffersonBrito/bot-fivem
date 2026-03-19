@@ -93,3 +93,31 @@ describe('VrpexStructure', () => {
     expect(info).toEqual({ hexId: 'steam:110000012345678', charCount: 3 });
   });
 });
+
+// ─── vrpexmulti ────────────────────────────────────────────────────────────────
+describe('VrpexMultiStructure', () => {
+  it('checkWhitelist reads correct wlColumn (whitelisted)', async () => {
+    const pool = makePool([{ whitelisted: 1 }]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelisted');
+    expect(await s.checkWhitelist('123')).toBe(true);
+  });
+
+  it('checkWhitelist reads correct wlColumn (whitelist)', async () => {
+    const pool = makePool([{ whitelist: 1 }]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelist');
+    expect(await s.checkWhitelist('123')).toBe(true);
+  });
+
+  it('setWhitelistByHex updates correct column', async () => {
+    const pool = makePool([]);
+    const { VrpexMultiStructure } = await import('../../src/fivem/structures/vrpexmulti.js');
+    const s = new VrpexMultiStructure(pool, 'whitelisted');
+    await s.setWhitelistByHex('steam:abc', true);
+    expect(pool.execute).toHaveBeenCalledWith(
+      expect.stringContaining('whitelisted'),
+      [1, 'steam:abc'],
+    );
+  });
+});
