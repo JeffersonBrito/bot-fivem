@@ -1,0 +1,81 @@
+// tests/fivem/structures.test.ts
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Pool } from 'mysql2/promise';
+
+// ─── Helper ────────────────────────────────────────────────────────────────────
+function makePool(rows: Record<string, unknown>[]): Pool {
+  return {
+    execute: vi.fn().mockResolvedValue([rows, []]),
+  } as unknown as Pool;
+}
+
+// ─── vrpex ─────────────────────────────────────────────────────────────────────
+describe('VrpexStructure', () => {
+  let pool: Pool;
+
+  beforeEach(() => {
+    pool = makePool([]);
+  });
+
+  it('checkWhitelist returns true when whitelisted=1', async () => {
+    pool = makePool([{ whitelisted: 1 }]);
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    expect(await s.checkWhitelist('123456789')).toBe(true);
+  });
+
+  it('checkWhitelist returns false when whitelisted=0', async () => {
+    pool = makePool([{ whitelisted: 0 }]);
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    expect(await s.checkWhitelist('123456789')).toBe(false);
+  });
+
+  it('checkWhitelist returns false when user not found', async () => {
+    pool = makePool([]);
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    expect(await s.checkWhitelist('999')).toBe(false);
+  });
+
+  it('setWhitelistByHex calls execute with correct params', async () => {
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    await s.setWhitelistByHex('steam:110000012345678', true);
+    expect(pool.execute).toHaveBeenCalledWith(
+      expect.stringContaining('UPDATE'),
+      [1, 'steam:110000012345678'],
+    );
+  });
+
+  it('setWhitelistByDiscord calls execute with discord: prefix', async () => {
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    await s.setWhitelistByDiscord('123456789', false);
+    expect(pool.execute).toHaveBeenCalledWith(
+      expect.stringContaining('UPDATE'),
+      [0, 'discord:123456789'],
+    );
+  });
+
+  it('isBanned returns true when banned=1', async () => {
+    pool = makePool([{ banned: 1 }]);
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    expect(await s.isBanned('123456789')).toBe(true);
+  });
+
+  it('getPlayerInfo returns null when not found', async () => {
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    expect(await s.getPlayerInfo('123456789')).toBeNull();
+  });
+
+  it('getPlayerInfo returns hexId and charCount', async () => {
+    pool = makePool([{ hexId: 'steam:110000012345678', charCount: 3 }]);
+    const { VrpexStructure } = await import('../../src/fivem/structures/vrpex.js');
+    const s = new VrpexStructure(pool);
+    const info = await s.getPlayerInfo('123456789');
+    expect(info).toEqual({ hexId: 'steam:110000012345678', charCount: 3 });
+  });
+});
