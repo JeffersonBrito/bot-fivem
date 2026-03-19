@@ -125,8 +125,10 @@ export async function handleConfigComponent(
       case 'sugestoes': return showSugestoesPage(ctx);
       case 'liberacao': return showLiberacaoPage(ctx);
       case 'perfil':    return showPerfilPage(ctx);
+      default:
+        await ctx.editReply({ embeds: [errEmbed('Página desconhecida.')], components: [] });
+        return;
     }
-    return;
   }
 
   // Despachar para o handler da página correta pelo segundo segmento do customId
@@ -147,4 +149,9 @@ export async function handleConfigComponent(
   if (page === 'sugestoes') return handleSugestoesInteraction(interaction, ctx, client);
   if (page === 'liberacao') return handleLiberacaoInteraction(interaction, ctx, client);
   if (page === 'perfil')    return handlePerfilInteraction(interaction, ctx, client);
+
+  // Fallback for unknown page segments
+  if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
+    await interaction.reply({ embeds: [errEmbed('Ação desconhecida.')], ephemeral: true });
+  }
 }
