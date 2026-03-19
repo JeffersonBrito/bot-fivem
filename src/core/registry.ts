@@ -10,6 +10,8 @@ import { captchaModule } from '../modules/captcha/module.js';
 import { releaseModule } from '../modules/release/module.js';
 import { suspectModule } from '../modules/suspect/module.js';
 import { utilsModule } from '../modules/utils/module.js';
+import { suggestionsModule } from '../modules/suggestions/module.js';
+import { serverInfoModule } from '../modules/server-info/module.js';
 
 const modules: BotModule[] = [
   panelModule,
@@ -19,6 +21,8 @@ const modules: BotModule[] = [
   releaseModule,
   suspectModule,
   utilsModule,
+  suggestionsModule,
+  serverInfoModule,
 ];
 
 export const allCommands = modules.flatMap((m) => m.commands ?? []);
