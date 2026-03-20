@@ -2,25 +2,19 @@
 import { SlashCommandBuilder } from 'discord.js';
 import type { BotModule } from '../../core/types.js';
 import {
-  handleSuggestCommand,
+  handleSuggestPanelCommand,
   handleSuggestApproveCommand,
   handleSuggestRejectCommand,
+  handleSuggestionInteraction,
   handleReaction,
 } from './handler.js';
 
-const suggestCommand = {
+const suggestPanelCommand = {
   data: new SlashCommandBuilder()
-    .setName('suggest')
-    .setDescription('Envia uma sugestão para o canal de sugestões.')
-    .addStringOption(opt =>
-      opt
-        .setName('texto')
-        .setDescription('O texto da sua sugestão (máximo 1000 caracteres).')
-        .setRequired(true)
-        .setMaxLength(1000),
-    ) as SlashCommandBuilder,
-  execute: (interaction: Parameters<typeof handleSuggestCommand>[0], client: Parameters<typeof handleSuggestCommand>[1]) =>
-    handleSuggestCommand(interaction, client),
+    .setName('suggest-panel')
+    .setDescription('[Staff] Publica o painel de envio de sugestões.') as SlashCommandBuilder,
+  execute: (interaction: Parameters<typeof handleSuggestPanelCommand>[0], client: Parameters<typeof handleSuggestPanelCommand>[1]) =>
+    handleSuggestPanelCommand(interaction, client),
 };
 
 const suggestApproveCommand = {
@@ -52,9 +46,12 @@ const suggestRejectCommand = {
 };
 
 export const suggestionsModule: BotModule = {
-  commands: [suggestCommand, suggestApproveCommand, suggestRejectCommand],
+  commands: [suggestPanelCommand, suggestApproveCommand, suggestRejectCommand],
+  interactions: {
+    sug: handleSuggestionInteraction,
+  },
   events: [
-    { name: 'messageReactionAdd',    execute: async (...args) => handleReaction(args) },
+    { name: 'messageReactionAdd', execute: async (...args) => handleReaction(args) },
     { name: 'messageReactionRemove', execute: async (...args) => handleReaction(args) },
   ],
 };

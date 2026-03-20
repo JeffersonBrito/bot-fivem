@@ -1,0 +1,2 @@
+ALTER TABLE "GuildSettings"
+  ADD COLUMN "ticketPanelColor" TEXT NOT NULL DEFAULT '#67C3FF';

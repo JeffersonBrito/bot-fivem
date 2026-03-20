@@ -15,6 +15,7 @@ export function buildMainMenuEmbed(): EmbedBuilder {
       '> 🏅 **Badge Roles** — Cargos monitorados como conquistas\n' +
       '> 🎫 **Tickets** — Timeout e canal de transcript\n' +
       '> 💡 **Sugestões** — Canais e threshold de votos\n' +
+      '> 📝 **Whitelist Perguntas** — Quiz automático e perguntas staff\n' +
       '> 🔐 **Liberação** — Cargos e canal de liberação\n' +
       '> 🤖 **Perfil do Bot** — Avatar, banner, nome\n' +
       '> 🛡️ **Captcha** — Verificação de novos membros'
@@ -39,6 +40,7 @@ export function buildMainMenuComponents() {
   );
   const row3 = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder().setCustomId('cfg:page:captcha').setLabel('🛡️ Captcha').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('cfg:page:whitelistq').setLabel('📝 Whitelist Perguntas').setStyle(ButtonStyle.Secondary),
   );
   return [row1, row2, row3];
 }

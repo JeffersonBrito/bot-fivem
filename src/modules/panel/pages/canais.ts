@@ -30,7 +30,7 @@ const CHANNEL_SLOTS: Record<string, string> = {
 
 const CHANNEL_LABELS: Record<string, string> = {
   log_geral:      'Canal Log Geral',
-  log_whitelist:  'Canal Log Whitelist',
+  log_whitelist:  'Canal Resultado Whitelist',
   log_tickets:    'Canal Log Tickets',
   log_sugestoes:  'Canal Log Sugestões',
   log_badge:      'Canal Log Badges',

@@ -62,6 +62,13 @@ model GuildSettings {
   captchaEnabled          Boolean        @default(false)
   captchaText             String?
   ticketInactivityHours   Int            @default(24)
+  ticketPanelTitle        String         @default("Sistema de Ticket")
+  ticketPanelDescription  String         @default("Nao abra um atendimento sem motivo relevante.")
+  ticketPanelAlertText    String         @default("Abrir por abrir pode gerar punicoes.")
+  ticketPanelButtonLabel  String         @default("Iniciar Atendimento")
+  ticketPanelBannerUrl    String?
+  ticketPanelColor        String         @default("#67C3FF")
+  ticketStaffRoleId       String?
   suggestionMinVotes      Int            @default(5)
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
@@ -73,6 +80,7 @@ model GuildSettings {
   submissions             WhitelistSubmission[]
   logs                    AuditLog[]
   ticketCategories        TicketCategory[]
+  ticketStaffRoles        TicketStaffRole[]
   tickets                 Ticket[]
   suggestions             Suggestion[]
   releases                ReleaseEntry[]
@@ -192,6 +200,8 @@ model TicketCategory {
   guildId String
   label   String
   emoji   String?
+  description String?
+  parentCategoryId String?
   order   Int
   guild   GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
   tickets Ticket[]
@@ -203,6 +213,7 @@ model Ticket {
   guildId      String
   userId       String
   channelId    String
+  voiceChannelId String?
   categoryId   String?
   status       TicketStatus @default(OPEN)
   lastActivity DateTime     @default(now())
@@ -212,8 +223,21 @@ model Ticket {
   guild        GuildSettings   @relation(fields: [guildId], references: [id], onDelete: Cascade)
   category     TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   @@unique([channelId])
+  @@unique([voiceChannelId])
   @@index([guildId, status])
   @@index([status, lastActivity])
+}
+
+model TicketStaffRole {
+  id        String   @id @default(cuid())
+  guildId   String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  guild     GuildSettings @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, roleId])
+  @@index([guildId])
 }
 
 model Suggestion {

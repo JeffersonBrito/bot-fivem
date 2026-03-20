@@ -35,12 +35,33 @@ export async function sendSegmentedLog(
   await channel.send({ embeds: [embed] }).catch(() => null);
 }
 
+export async function pushPlainLogToChannel(
+  client: Client,
+  guildId: string,
+  message: string,
+  channelKey = 'log-geral',
+): Promise<void> {
+  const config = await prisma.channelConfig.findUnique({
+    where: { guildId_key: { guildId, key: channelKey } },
+  });
+
+  if (!config) return;
+  const guild = client.guilds.cache.get(guildId);
+  if (!guild) return;
+
+  const channel = await guild.channels.fetch(config.channelId).catch(() => null);
+  if (!channel || channel.type !== ChannelType.GuildText) return;
+
+  await channel.send({ content: message }).catch(() => null);
+}
+
 // Manter pushLogToChannel como wrapper de compatibilidade para código existente
 export async function pushLogToChannel(
   client: Client,
   guildId: string,
   message: string,
+  channelKey = 'log-geral',
 ): Promise<void> {
   const embed = logEmbed({ title: 'Log', description: message });
-  await sendSegmentedLog(client, guildId, 'log-geral', embed);
+  await sendSegmentedLog(client, guildId, channelKey, embed);
 }

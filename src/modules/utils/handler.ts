@@ -82,7 +82,7 @@ export async function handleEmbedCommand(
     .setLabel('Descrição')
     .setStyle(TextInputStyle.Paragraph)
     .setRequired(true)
-    .setMaxLength(4096);
+    .setMaxLength(4000);
 
   const corInput = new TextInputBuilder()
     .setCustomId('cor')
@@ -138,7 +138,7 @@ export async function handleEmbedModalSubmit(
 
   const embed = new EmbedBuilder()
     .setTitle(titulo)
-    .setDescription(descricao)
+    .setDescription(descricao.slice(0, 4096))
     .setColor(corNum);
 
   await channel.send({ embeds: [embed] });

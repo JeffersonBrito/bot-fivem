@@ -4,6 +4,7 @@ export type AutoSession = {
   submissionId: string;
   index: number;
   correctCount: number;
+  channelId: string;
 };
 
 const sessions = new Map<string, AutoSession>();

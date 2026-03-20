@@ -1,4 +1,4 @@
-import { type Client, type Interaction } from 'discord.js';
+import { MessageFlags, type Client, type Interaction } from 'discord.js';
 
 type Handler = (interaction: Interaction, client: Client) => Promise<void>;
 
@@ -33,7 +33,7 @@ export class InteractionRouter {
       if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
         await interaction.reply({
           content: 'Erro interno ao processar sua solicitação.',
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         }).catch(() => null);
       }
     }

@@ -20,6 +20,7 @@ import { showSugestoesPage, handleSugestoesInteraction } from './pages/sugestoes
 import { showLiberacaoPage, handleLiberacaoInteraction } from './pages/liberacao.js';
 import { showPerfilPage, handlePerfilInteraction } from './pages/perfil.js';
 import { showCaptchaPage, handleCaptchaInteraction } from './pages/captcha.js';
+import { showWhitelistQuestionsPage, handleWhitelistQuestionsInteraction } from './pages/whitelistQuestions.js';
 
 /** Contexto partilhado pelas páginas para editar a resposta do painel */
 export type PanelContext = {
@@ -128,6 +129,7 @@ export async function handleConfigComponent(
       case 'liberacao': return showLiberacaoPage(ctx);
       case 'perfil':    return showPerfilPage(ctx);
       case 'captcha':   return showCaptchaPage(ctx);
+      case 'whitelistq': return showWhitelistQuestionsPage(ctx);
       default:
         await ctx.editReply({ embeds: [errEmbed('Página desconhecida.')], components: [] });
         return;
@@ -153,6 +155,7 @@ export async function handleConfigComponent(
   if (page === 'liberacao') return handleLiberacaoInteraction(interaction, ctx, client);
   if (page === 'perfil')    return handlePerfilInteraction(interaction, ctx, client);
   if (page === 'captcha')   return handleCaptchaInteraction(interaction, ctx, client);
+  if (page === 'whitelistq') return handleWhitelistQuestionsInteraction(interaction, ctx, client);
 
   // Fallback for unknown page segments
   if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
